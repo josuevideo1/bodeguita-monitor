@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bodeguita Monitor</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f4f5f2; --panel:#ffffff; --ink:#1d2320; --muted:#6b736e; --line:#e3e6e1;
+    --brand:#1f7a4d; --brand-soft:#e5f2ea; --in:#ffffff; --out:#dcf3e3;
+    --red:#c0392b; --red-soft:#fdecea; --amber:#b7791f; --amber-soft:#fdf4e3;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select{font:inherit}
+  .hidden{display:none!important}
+
+  /* login */
+  #login{min-height:100%;display:grid;place-items:center;padding:24px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:360px}
+  .card h1{margin:0 0 4px;font-size:22px}
+  .card p{margin:0 0 18px;color:var(--muted);font-size:14px}
+  .card label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+  .card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+  .btn.full{width:100%;margin-top:18px}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+
+  /* app */
+  #app{height:100%;display:flex;flex-direction:column}
+  header{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header .logo{font-weight:700;margin-right:6px}
+  header .logo span{color:var(--brand)}
+  header select,header input[type=search]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  header input[type=search]{flex:1;min-width:160px}
+  .chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);white-space:nowrap}
+  .live{font-size:12px;color:var(--brand);display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--brand);display:inline-block}
+  .live.off{color:var(--muted)} .live.off i{background:#bbb}
+
+  #alertas{background:var(--red-soft);color:var(--red);padding:8px 14px;font-size:14px;border-bottom:1px solid #f3c7c1}
+  #alertas button{margin-left:8px}
+
+  main{flex:1;display:flex;min-height:0}
+  #lista{width:340px;max-width:100%;background:var(--panel);border-right:1px solid var(--line);overflow:auto}
+  .chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px}
+  .chat:hover{background:#fafbf9}
+  .chat.on{background:var(--brand-soft)}
+  .av{width:40px;height:40px;border-radius:50%;background:#dfe6e1;display:grid;place-items:center;font-weight:700;color:#4b5a52;flex:none}
+  .chat .mid{flex:1;min-width:0}
+  .chat .top{display:flex;justify-content:space-between;gap:8px}
+  .chat .nom{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat .hr{font-size:12px;color:var(--muted);white-space:nowrap}
+  .chat .ult{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
+  .tag.del{background:var(--red-soft);color:var(--red)}
+  .tag.ed{background:var(--amber-soft);color:var(--amber)}
+  .tag.wait{background:#eef1ff;color:#3949ab}
+  .vacio{padding:30px;color:var(--muted);text-align:center}
+
+  #conv{flex:1;display:flex;flex-direction:column;min-width:0;background:#ece9e2}
+  #convHead{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
+  #convHead .nom{font-weight:600}
+  #convHead .sub{font-size:12px;color:var(--muted)}
+  #volver{display:none}
+  #msgs{flex:1;overflow:auto;padding:16px 4%}
+  .dia{text-align:center;margin:14px 0 8px}
+  .dia span{background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted)}
+  .m{max-width:75%;margin:4px 0;padding:7px 10px 5px;border-radius:9px;background:var(--in);box-shadow:0 1px 0 rgba(0,0,0,.06);word-wrap:break-word}
+  .m.out{margin-left:auto;background:var(--out)}
+  .m.del{outline:2px solid var(--red);background:#fff7f6}
+  .m .meta{font-size:11px;color:var(--muted);text-align:right;margin-top:3px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+  .m .who{font-size:11px;font-weight:700;color:var(--brand);margin-bottom:2px}
+  .m .aviso{font-size:12px;font-weight:700;margin-bottom:3px}
+  .m .aviso.del{color:var(--red)} .m .aviso.ed{color:var(--amber)}
+  .m .orig{text-decoration:line-through;color:var(--muted);font-size:13px}
+  .m img,.m video{max-width:100%;max-height:320px;border-radius:6px;display:block}
+  .m audio{width:260px;max-width:100%}
+  .m .tipo{font-size:13px;color:var(--muted);font-style:italic}
+  .m a{color:var(--brand)}
+
+  @media (max-width:760px){
+    #lista{width:100%;border-right:0}
+    main.ver-chat #lista{display:none}
+    main:not(.ver-chat) #conv{display:none}
+    #volver{display:inline-block}
+    .m{max-width:88%}
+  }
+</style>
+</head>
+<body>
+
+<!-- CONFIGURAR LA CLAVE (solo la primera vez) -->
+<div id="setup" class="hidden" style="min-height:100%;display:grid;place-items:center;padding:24px">
+  <div class="card">
+    <h1>Configurar panel</h1>
+    <p>Pega la <b>Publishable key</b> de Supabase (empieza con <code>sb_publishable_</code>). Es segura para el navegador.</p>
+    <input id="keyIn" placeholder="sb_publishable_...">
+    <button class="btn full" id="keyBtn">Guardar</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="hidden">
+  <form class="card" id="loginForm">
+    <h1>Bodeguita <span style="color:var(--brand)">Monitor</span></h1>
+    <p>Revisión de WhatsApp de tiendas</p>
+    <label>Correo</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label>Contraseña</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button class="btn full" type="submit">Entrar</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">Bodeguita <span>Monitor</span></div>
+    <select id="tienda"></select>
+    <button class="btn ghost" id="renombrar" title="Cambiar nombre de la tienda">✎</button>
+    <input type="search" id="buscar" placeholder="Buscar cliente o texto…">
+    <label class="chk"><input type="checkbox" id="soloDel"> Solo con borrados</label>
+    <label class="chk"><input type="checkbox" id="sinResp"> Sin responder</label>
+    <div class="live off" id="live"><i></i><span>Conectando…</span></div>
+    <button class="btn ghost" id="salir">Salir</button>
+  </header>
+  <div id="alertas" class="hidden"></div>
+  <main id="main">
+    <aside id="lista"><div class="vacio">Cargando…</div></aside>
+    <section id="conv">
+      <div id="convHead">
+        <button class="btn ghost" id="volver">←</button>
+        <div><div class="nom" id="convNom">Selecciona un chat</div><div class="sub" id="convSub"></div></div>
+      </div>
+      <div id="msgs"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ===================== CONFIG =====================
+const SUPABASE_URL = "https://ofugvhuliwagqlhdtoyj.supabase.co";
+const KEY_EMBEBIDA = "";               // opcional: pega aquí la publishable key
+const TZ = "America/Mexico_City";
+const LIMITE = 3000;                   // mensajes recientes que se cargan por tienda
+
+// ===================== ESTADO =====================
+let sb, numeros = [], contactos = {}, mensajes = [], chatSel = null, canal = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fHora = (d) => new Date(d).toLocaleTimeString("es-MX",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+const fDia  = (d) => new Date(d).toLocaleDateString("es-MX",{timeZone:TZ,weekday:"short",day:"numeric",month:"short",year:"numeric"});
+const fCorta = (d) => {
+  const x = new Date(d), hoy = new Date();
+  const k = (z) => z.toLocaleDateString("es-MX",{timeZone:TZ});
+  return k(x) === k(hoy) ? fHora(d) : x.toLocaleDateString("es-MX",{timeZone:TZ,day:"2-digit",month:"2-digit"});
+};
+const fTel = (t) => { t = String(t||""); return t.length >= 10 ? "+" + t : t; };
+const ver = (id, on) => $(id).classList.toggle("hidden", !on);
+
+// ===================== ARRANQUE =====================
+function clave() {
+  let k = KEY_EMBEBIDA;
+  try { k = k || localStorage.getItem("bm_key") || ""; } catch {}
+  return k;
+}
+async function iniciar() {
+  const k = clave();
+  if (!k) { ver("setup", true); return; }
+  sb = supabase.createClient(SUPABASE_URL, k);
+  const { data } = await sb.auth.getSession();
+  if (data.session) entrar(); else ver("login", true);
+}
+$("keyBtn").onclick = () => {
+  const k = $("keyIn").value.trim();
+  if (!k) return;
+  try { localStorage.setItem("bm_key", k); } catch {}
+  ver("setup", false); iniciar();
+};
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault(); $("loginErr").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
+  if (error) { $("loginErr").textContent = "Correo o contraseña incorrectos."; return; }
+  ver("login", false); entrar();
+};
+$("salir").onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function entrar() {
+  ver("app", true);
+  await cargarNumeros();
+  await cargarAlertas();
+  conectarVivo();
+}
+
+// ===================== DATOS =====================
+async function cargarNumeros() {
+  const { data, error } = await sb.from("numeros").select("*").order("nombre", { nullsFirst: false });
+  if (error) { $("lista").innerHTML = `<div class="vacio">No tienes acceso (${esc(error.message)}).<br>Revisa que tu correo esté en la tabla admins.</div>`; return; }
+  numeros = data || [];
+  const sel = $("tienda");
+  sel.innerHTML = numeros.length
+    ? numeros.map(n => `<option value="${esc(n.phone_number_id)}">${esc(n.nombre || fTel(n.telefono) || n.phone_number_id)}</option>`).join("")
+    : `<option value="">Sin números conectados</option>`;
+  let guardada = null; try { guardada = localStorage.getItem("bm_tienda"); } catch {}
+  if (guardada && numeros.some(n => n.phone_number_id === guardada)) sel.value = guardada;
+  await cargarTienda();
+}
+
+async function cargarTienda() {
+  const pid = $("tienda").value;
+  try { localStorage.setItem("bm_tienda", pid); } catch {}
+  chatSel = null; mensajes = []; contactos = {};
+  pintarConv();
+  if (!pid) { $("lista").innerHTML = `<div class="vacio">Aún no hay números conectados.</div>`; return; }
+  $("lista").innerHTML = `<div class="vacio">Cargando…</div>`;
+  const [m, c] = await Promise.all([
+    sb.from("mensajes").select("*").eq("phone_number_id", pid).order("enviado_en", { ascending: false }).limit(LIMITE),
+    sb.from("contactos").select("wa_id,nombre").eq("phone_number_id", pid),
+  ]);
+  mensajes = (m.data || []).reverse();
+  (c.data || []).forEach(x => contactos[x.wa_id] = x.nombre);
+  pintarLista();
+}
+
+async function cargarAlertas() {
+  const { data } = await sb.from("alertas").select("*").eq("vista", false).order("creado", { ascending: false }).limit(20);
+  const box = $("alertas");
+  if (!data || !data.length) { ver("alertas", false); return; }
+  const nom = (pid) => { const n = numeros.find(x => x.phone_number_id === pid); return n ? (n.nombre || fTel(n.telefono)) : (pid || "número"); };
+  const txt = (t) => ({
+    PARTNER_REMOVED: "⚠️ DESCONECTARON el número del sistema",
+    PRIMARY_INACTIVITY: "⚠️ El celular principal lleva ~14 días inactivo",
+    COMPANION_INACTIVITY: "Dispositivo vinculado inactivo",
+  }[t] || t);
+  box.innerHTML = data.map(a => `<div>${esc(txt(a.tipo))} — <b>${esc(nom(a.phone_number_id))}</b> · ${esc(fDia(a.creado))} ${esc(fHora(a.creado))}
+    <button class="btn ghost" data-a="${a.id}" style="padding:2px 8px;font-size:12px">Visto</button></div>`).join("");
+  box.querySelectorAll("button[data-a]").forEach(b => b.onclick = async () => {
+    await sb.from("alertas").update({ vista: true }).eq("id", b.dataset.a); cargarAlertas();
+  });
+  ver("alertas", true);
+}
+
+// ===================== EN VIVO =====================
+function conectarVivo() {
+  if (canal) sb.removeChannel(canal);
+  canal = sb.channel("monitor")
+    .on("postgres_changes", { event: "*", schema: "public", table: "mensajes" }, (p) => {
+      const r = p.new; if (!r || r.phone_number_id !== $("tienda").value) return;
+      const i = mensajes.findIndex(x => x.id === r.id);
+      if (i >= 0) mensajes[i] = r; else mensajes.push(r);
+      pintarLista();
+      if (chatSel === r.cliente) pintarConv(true);
+    })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "alertas" }, () => cargarAlertas())
+    .subscribe((st) => {
+      const ok = st === "SUBSCRIBED";
+      $("live").classList.toggle("off", !ok);
+      $("live").querySelector("span").textContent = ok ? "En vivo" : "Reconectando…";
+    });
+}
+
+// ===================== LISTA DE CHATS =====================
+function chats() {
+  const g = {};
+  for (const m of mensajes) {
+    const c = g[m.cliente] ||= { cliente: m.cliente, ult: null, n: 0, del: 0, ed: 0 };
+    c.n++; if (m.eliminado) c.del++; if (m.editado) c.ed++;
+    if (!c.ult || new Date(m.enviado_en) >= new Date(c.ult.enviado_en)) c.ult = m;
+  }
+  let arr = Object.values(g).sort((a, b) => new Date(b.ult.enviado_en) - new Date(a.ult.enviado_en));
+  const q = $("buscar").value.trim().toLowerCase();
+  if (q) {
+    const hits = new Set(mensajes.filter(m => (m.texto || "").toLowerCase().includes(q) || (m.texto_editado || "").toLowerCase().includes(q)).map(m => m.cliente));
+    arr = arr.filter(c => hits.has(c.cliente) || c.cliente.includes(q) || (contactos[c.cliente] || "").toLowerCase().includes(q));
+  }
+  if ($("soloDel").checked) arr = arr.filter(c => c.del > 0);
+  if ($("sinResp").checked) arr = arr.filter(c => c.ult.direccion === "entrante");
+  return arr;
+}
+function resumen(m) {
+  if (!m) return "";
+  const t = m.texto || ({ image:"📷 Foto", audio:"🎤 Nota de voz", video:"🎥 Video", document:"📄 Documento", sticker:"Sticker", location:"📍 Ubicación" }[m.tipo] || m.tipo);
+  return (m.direccion === "saliente" ? "Tienda: " : "") + t;
+}
+function pintarLista() {
+  const arr = chats();
+  if (!arr.length) { $("lista").innerHTML = `<div class="vacio">Sin chats${$("buscar").value || $("soloDel").checked || $("sinResp").checked ? " con ese filtro" : ""}.</div>`; return; }
+  $("lista").innerHTML = arr.map(c => {
+    const nom = contactos[c.cliente] || fTel(c.cliente);
+    const ini = (contactos[c.cliente] || "#").trim().charAt(0).toUpperCase();
+    return `<div class="chat ${c.cliente === chatSel ? "on" : ""}" data-c="${esc(c.cliente)}">
+      <div class="av">${esc(ini)}</div>
+      <div class="mid">
+        <div class="top"><div class="nom">${esc(nom)}</div><div class="hr">${esc(fCorta(c.ult.enviado_en))}</div></div>
+        <div class="ult">${esc(resumen(c.ult))}</div>
+        <div>${c.del ? `<span class="tag del">${c.del} borrado${c.del>1?"s":""}</span>` : ""}${c.ed ? `<span class="tag ed">${c.ed} editado${c.ed>1?"s":""}</span>` : ""}${c.ult.direccion === "entrante" ? `<span class="tag wait">sin responder</span>` : ""}</div>
+      </div></div>`;
+  }).join("");
+  $("lista").querySelectorAll(".chat").forEach(el => el.onclick = () => { chatSel = el.dataset.c; pintarLista(); pintarConv(); });
+}
+
+// ===================== CONVERSACIÓN =====================
+const urlCache = {};
+async function urlMedia(path) {
+  if (urlCache[path]) return urlCache[path];
+  const { data } = await sb.storage.from("media").createSignedUrl(path, 3600);
+  return (urlCache[path] = data?.signedUrl || null);
+}
+async function htmlMedia(m) {
+  if (!m.media_path) return m.media_id ? `<div class="tipo">${esc(resumen({ ...m, texto: null }))} (archivo no descargado)</div>` : "";
+  const u = await urlMedia(m.media_path); if (!u) return "";
+  if (m.tipo === "image" || m.tipo === "sticker") return `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" loading="lazy"></a>`;
+  if (m.tipo === "audio") return `<audio controls preload="none" src="${esc(u)}"></audio>`;
+  if (m.tipo === "video") return `<video controls preload="none" src="${esc(u)}"></video>`;
+  return `<a href="${esc(u)}" target="_blank">📄 Abrir documento</a>`;
+}
+async function pintarConv(mantenerScroll) {
+  $("main").classList.toggle("ver-chat", !!chatSel);
+  if (!chatSel) { $("convNom").textContent = "Selecciona un chat"; $("convSub").textContent = ""; $("msgs").innerHTML = ""; return; }
+  $("convNom").textContent = contactos[chatSel] || fTel(chatSel);
+  $("convSub").textContent = fTel(chatSel);
+  const box = $("msgs");
+  const abajo = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  const lista = mensajes.filter(m => m.cliente === chatSel).sort((a, b) => new Date(a.enviado_en) - new Date(b.enviado_en));
+  let html = "", dia = "";
+  for (const m of lista) {
+    const d = fDia(m.enviado_en);
+    if (d !== dia) { dia = d; html += `<div class="dia"><span>${esc(d)}</span></div>`; }
+    const out = m.direccion === "saliente";
+    let cuerpo = "";
+    if (m.eliminado) cuerpo += `<div class="aviso del">🗑 ELIMINADO${m.eliminado_en ? " el " + esc(fDia(m.eliminado_en)) + " " + esc(fHora(m.eliminado_en)) : ""} — aquí se conserva</div>`;
+    if (m.editado) cuerpo += `<div class="aviso ed">✎ EDITADO — original:</div>`;
+    cuerpo += await htmlMedia(m);
+    if (m.texto) cuerpo += `<div class="${m.editado ? "orig" : ""}">${esc(m.texto).replace(/\n/g, "<br>")}</div>`;
+    if (m.editado) cuerpo += `<div>${esc(m.texto_editado || "").replace(/\n/g, "<br>")}</div>`;
+    if (!cuerpo) cuerpo = `<div class="tipo">${esc(resumen(m))}</div>`;
+    const quien = out ? (m.origen === "historial" ? "Tienda (historial)" : "Tienda") : "";
+    html += `<div class="m ${out ? "out" : ""} ${m.eliminado ? "del" : ""}">
+      ${quien ? `<div class="who">${quien}</div>` : ""}${cuerpo}
+      <div class="meta"><span>${esc(fHora(m.enviado_en))}</span>${out && m.estado ? `<span>${esc({sent:"✓",delivered:"✓✓",read:"✓✓ leído",failed:"✗ falló"}[m.estado] || m.estado)}</span>` : ""}</div>
+    </div>`;
+  }
+  box.innerHTML = html || `<div class="vacio">Sin mensajes.</div>`;
+  if (!mantenerScroll || abajo) box.scrollTop = box.scrollHeight;
+}
+
+// ===================== CONTROLES =====================
+$("tienda").onchange = cargarTienda;
+$("buscar").oninput = pintarLista;
+$("soloDel").onchange = pintarLista;
+$("sinResp").onchange = pintarLista;
+$("volver").onclick = () => { chatSel = null; pintarLista(); pintarConv(); };
+$("renombrar").onclick = async () => {
+  const pid = $("tienda").value; if (!pid) return;
+  const n = numeros.find(x => x.phone_number_id === pid);
+  const nuevo = prompt("Nombre de esta tienda (ej. BODEGUITA 1):", n?.nombre || "");
+  if (nuevo == null) return;
+  const { error } = await sb.from("numeros").update({ nombre: nuevo.trim().toUpperCase() }).eq("phone_number_id", pid);
+  if (error) { alert("No se pudo: " + error.message); return; }
+  await cargarNumeros(); $("tienda").value = pid;
+};
+
+iniciar();
+</script>
+</body>
+</html>
