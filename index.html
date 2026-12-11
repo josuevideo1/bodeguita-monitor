@@ -4,18 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bodeguita Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
-    --bg:#f4f5f2; --panel:#ffffff; --ink:#1d2320; --muted:#6b736e; --line:#e3e6e1;
-    --brand:#1f7a4d; --brand-soft:#e5f2ea; --in:#ffffff; --out:#dcf3e3;
-    --red:#c0392b; --red-soft:#fdecea; --amber:#b7791f; --amber-soft:#fdf4e3;
+    --bg:#F6F4F2; --panel:#FFFFFF; --line:#E7E2DE; --text:#1D1B1A; --muted:#6B6460;
+    --red:#C8102E; --red2:#9E0C24; --redSoft:#FBE9EC; --cliente:#FFFFFF; --tienda:#FCE4E8;
+    --chip:#F1ECE9; --conv:#EFEAE6; --sel:#FDF0F2; --amberBg:#FFF1D6; --amber:#7A4B00;
+    --okBg:#DDF3E4; --ok:#1E6B3A;
+  }
+  body.noche{
+    --bg:#121112; --panel:#1C1A1B; --line:#2E2A2B; --text:#F2EEEC; --muted:#A9A19D;
+    --red:#E0314B; --red2:#C8102E; --redSoft:#3A1B21; --cliente:#272425; --tienda:#4A1F27;
+    --chip:#2A2627; --conv:#161415; --sel:#2A2224; --amberBg:#3D2E12; --amber:#F3C969;
+    --okBg:#173322; --ok:#8FE0AA;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-    font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  button,input,select{font:inherit}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
   .hidden{display:none!important}
+  .muted{color:var(--muted)}
 
   /* login */
   #login{min-height:100%;display:grid;place-items:center;padding:24px}
@@ -23,94 +34,165 @@
   .card h1{margin:0 0 4px;font-size:22px}
   .card p{margin:0 0 18px;color:var(--muted);font-size:14px}
   .card label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
-  .card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px}
-  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600}
+  .card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+  .btn{background:var(--red);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
   .btn.full{width:100%;margin-top:18px}
-  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
   .err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+  .logoGB{width:38px;height:38px;border-radius:8px;background:#fff;color:#C8102E;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;letter-spacing:-.5px;flex:none}
 
   /* app */
-  #app{height:100%;display:flex;flex-direction:column}
-  header{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-  header .logo{font-weight:700;margin-right:6px}
-  header .logo span{color:var(--brand)}
-  header select,header input[type=search]{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
-  header input[type=search]{flex:1;min-width:160px}
-  .chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);white-space:nowrap}
-  .live{font-size:12px;color:var(--brand);display:flex;align-items:center;gap:5px;white-space:nowrap}
-  .live i{width:8px;height:8px;border-radius:50%;background:var(--brand);display:inline-block}
-  .live.off{color:var(--muted)} .live.off i{background:#bbb}
+  #app{min-height:100%;display:flex;flex-direction:column}
+  header{background:var(--red2);background:#C8102E;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 16px}
+  body.noche header{background:#7E0A1D}
+  .marca{display:flex;align-items:center;gap:10px}
+  .marca b{font-size:16px;display:block;line-height:1.15}
+  .marca small{font-size:12px;opacity:.9}
+  .buscar{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border-radius:8px;padding:0 12px;height:40px}
+  .buscar input{flex:1;border:0;outline:0;background:transparent;color:#fff;min-width:0}
+  .buscar input::placeholder{color:rgba(255,255,255,.8)}
+  .vivo{display:flex;align-items:center;gap:6px;font-size:12px;background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;white-space:nowrap}
+  .vivo i{width:8px;height:8px;border-radius:50%;background:#7CF29C}
+  .vivo.off i{background:#ccc}
+  .hbtn{height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-weight:600;font-size:13px;display:flex;align-items:center;gap:8px}
+  .hbtn.blanco{background:#fff;color:#C8102E;border:0;font-weight:700}
 
-  #alertas{background:var(--red-soft);color:var(--red);padding:8px 14px;font-size:14px;border-bottom:1px solid #f3c7c1}
-  #alertas button{margin-left:8px}
+  #alertas{background:var(--redSoft);color:var(--red);padding:8px 16px;font-size:13px;border-bottom:1px solid var(--line)}
+  #alertas button{margin-left:8px;border:1px solid var(--red);background:transparent;color:var(--red);border-radius:6px;padding:2px 8px;font-size:12px}
 
-  main{flex:1;display:flex;min-height:0}
-  #lista{width:340px;max-width:100%;background:var(--panel);border-right:1px solid var(--line);overflow:auto}
-  .chat{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px}
-  .chat:hover{background:#fafbf9}
-  .chat.on{background:var(--brand-soft)}
-  .av{width:40px;height:40px;border-radius:50%;background:#dfe6e1;display:grid;place-items:center;font-weight:700;color:#4b5a52;flex:none}
-  .chat .mid{flex:1;min-width:0}
+  .resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:14px 16px 0}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+  .kpi .t{font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:26px;font-weight:700;margin-top:2px}
+  .kpi .s{font-size:12px;color:var(--muted)}
+  .kpi .v.rojo{color:var(--red)}
+
+  .cuerpo{flex:1;display:flex;gap:12px;padding:12px 16px 16px;min-height:0;height:calc(100vh - 190px);min-height:520px}
+  .caja{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+
+  /* tiendas */
+  #tiendas{width:220px;flex:none;padding:10px;gap:4px;overflow:auto}
+  .rotulo{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);padding:4px 8px}
+  .tbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-radius:8px;padding:10px;text-align:left;background:transparent;min-height:46px;width:100%}
+  .tbtn:hover{background:var(--chip)}
+  .tbtn.on{background:var(--redSoft);color:var(--red)}
+  .tbtn b{display:block;font-weight:600}
+  .tbtn small{font-size:11px;color:var(--muted)}
+  .cnt{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  .nbtn{margin-top:6px;display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;background:var(--chip);border:0;font-weight:600;font-size:13px;min-height:44px;width:100%;text-align:left}
+  .nbtn.on{background:var(--red);color:#fff}
+
+  /* chats */
+  #listaCaja{width:360px;flex:none}
+  .lhead{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .lhead .fila{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .lhead strong{font-size:16px}
+  .lhead .ren{border:0;background:transparent;color:var(--muted);padding:4px 6px;border-radius:6px}
+  .lhead .ren:hover{background:var(--chip)}
+  .filtros{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .fbtn{border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;min-height:32px;background:transparent;border:1px solid var(--line)}
+  .fbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+  #lista{flex:1;overflow:auto}
+  .chat{width:100%;display:flex;gap:10px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);text-align:left;background:transparent}
+  .chat:hover{background:var(--chip)}
+  .chat.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--red)}
+  .av{width:40px;height:40px;flex:none;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+  .chat .mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
   .chat .top{display:flex;justify-content:space-between;gap:8px}
   .chat .nom{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .chat .hr{font-size:12px;color:var(--muted);white-space:nowrap}
+  .chat .hr{font-size:11px;color:var(--muted);flex:none}
   .chat .ult{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
-  .tag.del{background:var(--red-soft);color:var(--red)}
-  .tag.ed{background:var(--amber-soft);color:var(--amber)}
-  .tag.wait{background:#eef1ff;color:#3949ab}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
+  .chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+  .chip.esp{background:var(--amberBg);color:var(--amber)}
+  .chip.tarde{background:var(--red);color:#fff}
+  .chip.ok{background:var(--chip);color:var(--muted);font-weight:600}
+  .chip.del{background:var(--redSoft);color:var(--red)}
   .vacio{padding:30px;color:var(--muted);text-align:center}
 
-  #conv{flex:1;display:flex;flex-direction:column;min-width:0;background:#ece9e2}
-  #convHead{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center}
-  #convHead .nom{font-weight:600}
+  /* conversación */
+  #conv{flex:1;min-width:0;background:var(--conv)}
+  #convHead{background:var(--panel);padding:10px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  #convHead .nom{font-weight:700;font-size:15px}
   #convHead .sub{font-size:12px;color:var(--muted)}
-  #volver{display:none}
-  #msgs{flex:1;overflow:auto;padding:16px 4%}
-  .dia{text-align:center;margin:14px 0 8px}
-  .dia span{background:#fff;border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted)}
-  .m{max-width:75%;margin:4px 0;padding:7px 10px 5px;border-radius:9px;background:var(--in);box-shadow:0 1px 0 rgba(0,0,0,.06);word-wrap:break-word}
-  .m.out{margin-left:auto;background:var(--out)}
-  .m.del{outline:2px solid var(--red);background:#fff7f6}
-  .m .meta{font-size:11px;color:var(--muted);text-align:right;margin-top:3px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-  .m .who{font-size:11px;font-weight:700;color:var(--brand);margin-bottom:2px}
-  .m .aviso{font-size:12px;font-weight:700;margin-bottom:3px}
-  .m .aviso.del{color:var(--red)} .m .aviso.ed{color:var(--amber)}
-  .m .orig{text-decoration:line-through;color:var(--muted);font-size:13px}
-  .m img,.m video{max-width:100%;max-height:320px;border-radius:6px;display:block}
-  .m audio{width:260px;max-width:100%}
-  .m .tipo{font-size:13px;color:var(--muted);font-style:italic}
-  .m a{color:var(--brand)}
+  .leyenda{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-left:auto}
+  .leyenda span{display:flex;align-items:center;gap:6px}
+  .leyenda i{width:10px;height:10px;border-radius:3px;border:1px solid var(--line)}
+  .icbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;height:36px;padding:0 10px;font-size:13px;font-weight:600}
+  #volver,#verFicha{display:none}
+  #msgs{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+  .dia{align-self:center;background:var(--panel);border-radius:6px;padding:3px 10px;font-size:12px;color:var(--muted);margin:6px 0}
+  .fila-m{display:flex;flex-direction:column;gap:3px}
+  .fila-m.c{align-items:flex-start}
+  .fila-m.t{align-items:flex-end}
+  .quien{font-size:11px;font-weight:700;padding:0 4px;color:var(--muted)}
+  .fila-m.t .quien{color:var(--red)}
+  .burb{max-width:min(560px,85%);border-radius:12px;padding:9px 12px;box-shadow:0 1px 1px rgba(0,0,0,.06);word-wrap:break-word;border:1px solid transparent}
+  .fila-m.c .burb{background:var(--cliente);border-color:var(--line)}
+  .fila-m.t .burb{background:var(--tienda)}
+  .burb.borrado{border:2px dashed var(--red)}
+  .burb .orig{font-size:12px;color:var(--muted);text-decoration:line-through;margin-bottom:2px}
+  .burb .meta{display:flex;justify-content:flex-end;gap:6px;margin-top:4px;font-size:11px;color:var(--muted)}
+  .burb img,.burb video{max-width:100%;max-height:320px;border-radius:8px;display:block;margin-bottom:4px}
+  .burb audio{width:260px;max-width:100%}
+  .burb .tipo{font-size:13px;color:var(--muted);font-style:italic}
+  .burb a{color:var(--red)}
+  .nota-del{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--red);background:var(--redSoft);padding:3px 8px;border-radius:6px}
+  .pie{background:var(--panel);border-top:1px solid var(--line);padding:10px 16px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
 
-  @media (max-width:760px){
-    #lista{width:100%;border-right:0}
-    main.ver-chat #lista{display:none}
-    main:not(.ver-chat) #conv{display:none}
+  /* ficha */
+  #ficha{width:270px;flex:none;padding:16px;gap:14px;overflow:auto}
+  #ficha label{font-size:12px;color:var(--muted)}
+  #ficha input,#ficha textarea{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;width:100%}
+  #ficha textarea{min-height:90px;resize:vertical}
+  .dato .k{font-size:12px;color:var(--muted)}
+  .dato .v{font-weight:600;font-size:13px;word-break:break-word}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .guardar{width:38px;height:38px;flex:none;border-radius:8px;border:0;background:var(--red);display:flex;align-items:center;justify-content:center}
+  .okmsg{font-size:12px;color:var(--ok);min-height:16px}
+
+  /* ranking */
+  #ranking{flex:1;min-width:0;overflow:auto;padding:20px}
+  #ranking h2{margin:0;font-size:22px}
+  .tabla{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;font-size:14px}
+  .tabla th,.tabla td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left}
+  .tabla thead th{font-size:12px;color:var(--muted);font-weight:600}
+  .tabla tbody tr:last-child td,.tabla tbody tr:last-child th{border-bottom:0}
+  .tabla .num{text-align:right}
+  .estado{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .estado.bien{background:var(--okBg);color:var(--ok)}
+  .estado.lento{background:var(--amberBg);color:var(--amber)}
+  .estado.revisar{background:var(--redSoft);color:var(--red)}
+
+  /* celular */
+  #tiendasMovil{display:none}
+  @media (max-width:1100px){ #ficha{display:none} #ficha.abierta{display:flex;position:fixed;inset:auto 0 0 0;max-height:80vh;width:auto;z-index:20;border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)} #verFicha{display:inline-block} }
+  @media (max-width:820px){
+    .cuerpo{height:auto;min-height:0;flex-direction:column;padding:10px}
+    #tiendas{display:none}
+    #tiendasMovil{display:flex;gap:6px;overflow-x:auto;padding:10px 10px 0}
+    #tiendasMovil .tbtn{width:auto;flex:none;border:1px solid var(--line);min-height:40px;padding:6px 10px}
+    #listaCaja{width:100%;height:70vh}
+    #conv{height:80vh}
+    .cuerpo.ver-chat #listaCaja{display:none}
+    .cuerpo:not(.ver-chat) #conv{display:none}
     #volver{display:inline-block}
-    .m{max-width:88%}
+    .leyenda{display:none}
+    .resumen{padding:10px 10px 0;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .kpi .v{font-size:20px}
+    header .marca small{display:none}
   }
 </style>
 </head>
 <body>
 
-<!-- CONFIGURAR LA CLAVE (solo la primera vez) -->
-<div id="setup" class="hidden" style="min-height:100%;display:grid;place-items:center;padding:24px">
-  <div class="card">
-    <h1>Configurar panel</h1>
-    <p>Pega la <b>Publishable key</b> de Supabase (empieza con <code>sb_publishable_</code>). Es segura para el navegador.</p>
-    <input id="keyIn" placeholder="sb_publishable_...">
-    <button class="btn full" id="keyBtn">Guardar</button>
-  </div>
-</div>
-
 <!-- LOGIN -->
 <div id="login" class="hidden">
   <form class="card" id="loginForm">
-    <h1>Bodeguita <span style="color:var(--brand)">Monitor</span></h1>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div class="logoGB" style="background:#C8102E;color:#fff">GB</div><h1>Bodeguita <span style="color:var(--red)">Monitor</span></h1></div>
     <p>Revisión de WhatsApp de tiendas</p>
-    <label>Correo</label>
+    <label for="email">Correo</label>
     <input id="email" type="email" autocomplete="username" required>
-    <label>Contraseña</label>
+    <label for="pass">Contraseña</label>
     <input id="pass" type="password" autocomplete="current-password" required>
     <button class="btn full" type="submit">Entrar</button>
     <div class="err" id="loginErr"></div>
@@ -120,68 +202,140 @@
 <!-- APP -->
 <div id="app" class="hidden">
   <header>
-    <div class="logo">Bodeguita <span>Monitor</span></div>
-    <select id="tienda"></select>
-    <button class="btn ghost" id="renombrar" title="Cambiar nombre de la tienda">✎</button>
-    <input type="search" id="buscar" placeholder="Buscar cliente o texto…">
-    <label class="chk"><input type="checkbox" id="soloDel"> Solo con borrados</label>
-    <label class="chk"><input type="checkbox" id="sinResp"> Sin responder</label>
-    <div class="live off" id="live"><i></i><span>Conectando…</span></div>
-    <button class="btn ghost" id="salir">Salir</button>
+    <div class="marca"><div class="logoGB">GB</div><div><b>Bodeguita Monitor</b><small>Revisión de WhatsApp de tiendas</small></div></div>
+    <label class="buscar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="buscar" placeholder="Buscar cliente, teléfono o texto…" aria-label="Buscar"></label>
+    <div class="vivo off" id="live"><i></i><span>Conectando…</span></div>
+    <button class="hbtn" id="tema" aria-label="Cambiar entre modo día y modo noche"></button>
+    <button class="hbtn blanco" id="salir">Salir</button>
   </header>
   <div id="alertas" class="hidden"></div>
-  <main id="main">
-    <aside id="lista"><div class="vacio">Cargando…</div></aside>
-    <section id="conv">
+
+  <div class="resumen">
+    <div class="kpi"><div class="t">Mensajes hoy</div><div class="v" id="kMsgs">–</div><div class="s" id="kMsgsS"></div></div>
+    <div class="kpi"><div class="t">Chats sin responder</div><div class="v rojo" id="kPend">–</div><div class="s" id="kPendS"></div></div>
+    <div class="kpi"><div class="t">Mensajes borrados hoy</div><div class="v" id="kDel">–</div><div class="s">Todos guardados aquí</div></div>
+    <div class="kpi"><div class="t">Tiempo de respuesta promedio</div><div class="v" id="kResp">–</div><div class="s">Hoy, todas las tiendas</div></div>
+  </div>
+
+  <div id="tiendasMovil"></div>
+
+  <div class="cuerpo" id="cuerpo">
+    <nav class="caja" id="tiendas" aria-label="Tiendas"></nav>
+
+    <section class="caja" id="listaCaja" aria-label="Chats">
+      <div class="lhead">
+        <div class="fila"><strong id="tiendaNom">–</strong><span><span class="muted" id="nChats" style="font-size:12px"></span> <button class="ren" id="renombrar" title="Cambiar nombre de la tienda" aria-label="Cambiar nombre de la tienda">✎</button></span></div>
+        <div class="filtros" id="filtros">
+          <button class="fbtn on" data-f="todos">Todos</button>
+          <button class="fbtn" data-f="pend">Sin responder</button>
+          <button class="fbtn" data-f="borr">Con borrados</button>
+        </div>
+      </div>
+      <div id="lista"><div class="vacio">Cargando…</div></div>
+    </section>
+
+    <section class="caja" id="conv" aria-label="Conversación">
       <div id="convHead">
-        <button class="btn ghost" id="volver">←</button>
-        <div><div class="nom" id="convNom">Selecciona un chat</div><div class="sub" id="convSub"></div></div>
+        <button class="icbtn" id="volver">←</button>
+        <div class="av" id="convAv" style="background:#999">?</div>
+        <div style="min-width:0"><div class="nom" id="convNom">Selecciona un chat</div><div class="sub" id="convSub"></div></div>
+        <div class="leyenda"><span><i style="background:var(--cliente)"></i>Cliente</span><span><i style="background:var(--tienda)"></i>Tienda</span></div>
+        <button class="icbtn" id="verFicha">Ficha</button>
       </div>
       <div id="msgs"></div>
+      <div class="pie"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Solo lectura: desde aquí no se envían mensajes. Los mensajes borrados o editados se conservan.</div>
     </section>
-  </main>
+
+    <aside class="caja" id="ficha" aria-label="Ficha del cliente">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="rotulo" style="padding:0">FICHA DEL CLIENTE</div><button class="icbtn" id="cerrarFicha" style="display:none">Cerrar</button></div>
+      <div id="fichaVacia" class="muted" style="font-size:13px">Selecciona un chat para ver los datos del cliente.</div>
+      <div id="fichaDatos" class="hidden" style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="fNombre">Nombre (solo lo ves tú)</label>
+          <div style="display:flex;gap:6px"><input id="fNombre" placeholder="Ponle un nombre"><button class="guardar" id="fGuardarNom" aria-label="Guardar nombre"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button></div>
+        </div>
+        <div class="grid2">
+          <div class="dato"><div class="k">Teléfono</div><div class="v" id="fTel"></div></div>
+          <div class="dato"><div class="k">Nombre en WhatsApp</div><div class="v" id="fPerfil"></div></div>
+          <div class="dato"><div class="k">Guardado por la tienda</div><div class="v" id="fTienda"></div></div>
+          <div class="dato"><div class="k">Cliente desde</div><div class="v" id="fDesde"></div></div>
+          <div class="dato"><div class="k">Mensajes</div><div class="v" id="fTotal"></div></div>
+          <div class="dato"><div class="k">Borrados en su chat</div><div class="v" id="fBorr" style="color:var(--red)"></div></div>
+        </div>
+        <div class="dato"><div class="k">Tiendas a las que escribe</div><div class="v" id="fTiendas"></div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="fNotas">Tus notas</label>
+          <textarea id="fNotas" placeholder="Ej. paga con transferencia, pide a domicilio…"></textarea>
+          <button class="btn" id="fGuardarNotas" style="padding:8px 12px">Guardar notas</button>
+          <div class="okmsg" id="fOk"></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="caja hidden" id="ranking" aria-label="Ranking de tiendas">
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px">
+        <div><h2>Ranking de tiendas</h2><div class="muted">Quién contesta más rápido y quién deja clientes esperando.</div></div>
+        <div style="display:flex;gap:6px" id="periodos">
+          <button class="fbtn on" data-p="hoy">Hoy</button><button class="fbtn" data-p="semana">Semana</button><button class="fbtn" data-p="mes">Mes</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--line);border-radius:10px">
+        <table class="tabla">
+          <thead><tr><th scope="col" style="width:6%">#</th><th scope="col" style="width:24%">Tienda</th><th scope="col" class="num" style="width:12%">Chats</th><th scope="col" class="num" style="width:18%">Respuesta promedio</th><th scope="col" class="num" style="width:14%">Sin responder</th><th scope="col" class="num" style="width:12%">Borrados</th><th scope="col" style="width:14%">Estado</th></tr></thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0">Respuesta promedio: tiempo entre el mensaje del cliente y la primera respuesta de la tienda. "Sin responder" cuenta chats cuyo último mensaje es del cliente.</p>
+    </section>
+  </div>
 </div>
 
 <script>
 // ===================== CONFIG =====================
 const SUPABASE_URL = "https://ofugvhuliwagqlhdtoyj.supabase.co";
-const KEY_EMBEBIDA = "sb_publishable_O-OZ64Tk-JkwpeyVhjf6Lw_TY80ya4n"; // clave pública (segura en el navegador)
+const KEY = "sb_publishable_O-OZ64Tk-JkwpeyVhjf6Lw_TY80ya4n"; // clave pública (segura en el navegador)
 const TZ = "America/Mexico_City";
-const LIMITE = 3000;                   // mensajes recientes que se cargan por tienda
+const LIMITE_TIENDA = 5000;   // mensajes recientes por tienda para la conversación
+const DIAS_RESUMEN = 31;      // días que se cargan para resumen y ranking
+const TARDE_MIN = 15;         // minutos esperando para marcar en rojo
+const COLORES = ["#C8102E","#1F6FB2","#B4570B","#2E7D4F","#6B3FA0","#0F7C82","#9A3412","#3F51B5"];
 
 // ===================== ESTADO =====================
-let sb, numeros = [], contactos = {}, mensajes = [], chatSel = null, canal = null;
+let sb, numeros = [], contactos = {}, mensajes = [], todos = [], chatSel = null, canal = null;
+let tiendaSel = null, filtro = "todos", vista = "chats", periodo = "hoy";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fHora = (d) => new Date(d).toLocaleTimeString("es-MX",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
 const fDia  = (d) => new Date(d).toLocaleDateString("es-MX",{timeZone:TZ,weekday:"short",day:"numeric",month:"short",year:"numeric"});
-const fCorta = (d) => {
-  const x = new Date(d), hoy = new Date();
-  const k = (z) => z.toLocaleDateString("es-MX",{timeZone:TZ});
-  return k(x) === k(hoy) ? fHora(d) : x.toLocaleDateString("es-MX",{timeZone:TZ,day:"2-digit",month:"2-digit"});
-};
+const fMes  = (d) => new Date(d).toLocaleDateString("es-MX",{timeZone:TZ,month:"short",year:"numeric"});
+const kDia  = (d) => new Date(d).toLocaleDateString("es-MX",{timeZone:TZ});
+const fCorta = (d) => kDia(d) === kDia(new Date()) ? fHora(d) : new Date(d).toLocaleDateString("es-MX",{timeZone:TZ,day:"2-digit",month:"2-digit"});
 const fTel = (t) => { t = String(t||""); return t.length >= 10 ? "+" + t : t; };
 const ver = (id, on) => $(id).classList.toggle("hidden", !on);
+const minutos = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? m + " min" : Math.floor(m/60) + " h " + (m%60) + " min"; };
+const colorDe = (s) => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORES[h % COLORES.length]; };
+const nomTienda = (pid) => { const n = numeros.find(x => x.phone_number_id === pid); return n ? (n.nombre || fTel(n.telefono) || pid) : (pid || "número"); };
+const nomCliente = (w) => { const c = contactos[w] || {}; return c.nombre_panel || c.nombre_tienda || c.nombre_perfil || c.nombre || fTel(w); };
+const inicial = (w) => { const c = contactos[w] || {}; const n = c.nombre_panel || c.nombre_tienda || c.nombre_perfil || c.nombre || ""; const ch = n.trim().charAt(0); return ch ? ch.toUpperCase() : "#"; };
+
+// ===================== TEMA =====================
+function aplicarTema(noche) {
+  document.body.classList.toggle("noche", noche);
+  $("tema").innerHTML = noche
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Modo día`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Modo noche`;
+  try { localStorage.setItem("bm_noche", noche ? "1" : "0"); } catch {}
+}
+$("tema").onclick = () => aplicarTema(!document.body.classList.contains("noche"));
+try { aplicarTema(localStorage.getItem("bm_noche") === "1"); } catch { aplicarTema(false); }
 
 // ===================== ARRANQUE =====================
-function clave() {
-  let k = KEY_EMBEBIDA;
-  try { k = k || localStorage.getItem("bm_key") || ""; } catch {}
-  return k;
-}
 async function iniciar() {
-  const k = clave();
-  if (!k) { ver("setup", true); return; }
-  sb = supabase.createClient(SUPABASE_URL, k);
+  sb = supabase.createClient(SUPABASE_URL, KEY);
   const { data } = await sb.auth.getSession();
   if (data.session) entrar(); else ver("login", true);
 }
-$("keyBtn").onclick = () => {
-  const k = $("keyIn").value.trim();
-  if (!k) return;
-  try { localStorage.setItem("bm_key", k); } catch {}
-  ver("setup", false); iniciar();
-};
 $("loginForm").onsubmit = async (e) => {
   e.preventDefault(); $("loginErr").textContent = "";
   const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
@@ -193,8 +347,22 @@ $("salir").onclick = async () => { await sb.auth.signOut(); location.reload(); }
 async function entrar() {
   ver("app", true);
   await cargarNumeros();
-  await cargarAlertas();
+  await Promise.all([cargarTodos(), cargarAlertas()]);
+  await cargarTienda();
   conectarVivo();
+  setInterval(() => { pintarTiendas(); pintarResumen(); if (vista === "chats") pintarLista(); else pintarRanking(); }, 60000);
+}
+
+// Supabase entrega máximo 1000 filas por consulta: se piden por páginas
+async function traerTodo(armar, tope) {
+  const out = []; const paso = 1000;
+  for (let i = 0; i < tope; i += paso) {
+    const { data, error } = await armar().range(i, Math.min(i + paso, tope) - 1);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < paso) break;
+  }
+  return out;
 }
 
 // ===================== DATOS =====================
@@ -202,28 +370,34 @@ async function cargarNumeros() {
   const { data, error } = await sb.from("numeros").select("*").order("nombre", { nullsFirst: false });
   if (error) { $("lista").innerHTML = `<div class="vacio">No tienes acceso (${esc(error.message)}).<br>Revisa que tu correo esté en la tabla admins.</div>`; return; }
   numeros = data || [];
-  const sel = $("tienda");
-  sel.innerHTML = numeros.length
-    ? numeros.map(n => `<option value="${esc(n.phone_number_id)}">${esc(n.nombre || fTel(n.telefono) || n.phone_number_id)}</option>`).join("")
-    : `<option value="">Sin números conectados</option>`;
   let guardada = null; try { guardada = localStorage.getItem("bm_tienda"); } catch {}
-  if (guardada && numeros.some(n => n.phone_number_id === guardada)) sel.value = guardada;
-  await cargarTienda();
+  tiendaSel = (guardada && numeros.some(n => n.phone_number_id === guardada)) ? guardada : (numeros[0]?.phone_number_id || null);
+}
+
+async function cargarTodos() {
+  const desde = new Date(Date.now() - DIAS_RESUMEN * 864e5).toISOString();
+  try {
+    todos = await traerTodo(() => sb.from("mensajes").select("id,phone_number_id,cliente,direccion,enviado_en,eliminado,eliminado_en")
+      .gte("enviado_en", desde).order("enviado_en", { ascending: true }), 50000);
+  } catch { todos = []; }
+  pintarTiendas(); pintarResumen();
 }
 
 async function cargarTienda() {
-  const pid = $("tienda").value;
-  try { localStorage.setItem("bm_tienda", pid); } catch {}
+  try { localStorage.setItem("bm_tienda", tiendaSel || ""); } catch {}
   chatSel = null; mensajes = []; contactos = {};
-  pintarConv();
-  if (!pid) { $("lista").innerHTML = `<div class="vacio">Aún no hay números conectados.</div>`; return; }
+  pintarTiendas(); pintarConv(); pintarFicha();
+  $("tiendaNom").textContent = tiendaSel ? nomTienda(tiendaSel) : "Sin números";
+  if (!tiendaSel) { $("lista").innerHTML = `<div class="vacio">Aún no hay números conectados.</div>`; return; }
   $("lista").innerHTML = `<div class="vacio">Cargando…</div>`;
+  const pid = tiendaSel;
   const [m, c] = await Promise.all([
-    sb.from("mensajes").select("*").eq("phone_number_id", pid).order("enviado_en", { ascending: false }).limit(LIMITE),
-    sb.from("contactos").select("wa_id,nombre").eq("phone_number_id", pid),
+    traerTodo(() => sb.from("mensajes").select("*").eq("phone_number_id", pid).order("enviado_en", { ascending: false }), LIMITE_TIENDA).catch(() => []),
+    traerTodo(() => sb.from("contactos").select("*").eq("phone_number_id", pid), 20000).catch(() => []),
   ]);
-  mensajes = (m.data || []).reverse();
-  (c.data || []).forEach(x => contactos[x.wa_id] = x.nombre);
+  if (pid !== tiendaSel) return;
+  mensajes = m.reverse();
+  c.forEach(x => contactos[x.wa_id] = x);
   pintarLista();
 }
 
@@ -231,14 +405,14 @@ async function cargarAlertas() {
   const { data } = await sb.from("alertas").select("*").eq("vista", false).order("creado", { ascending: false }).limit(20);
   const box = $("alertas");
   if (!data || !data.length) { ver("alertas", false); return; }
-  const nom = (pid) => { const n = numeros.find(x => x.phone_number_id === pid); return n ? (n.nombre || fTel(n.telefono)) : (pid || "número"); };
   const txt = (t) => ({
     PARTNER_REMOVED: "⚠️ DESCONECTARON el número del sistema",
     PRIMARY_INACTIVITY: "⚠️ El celular principal lleva ~14 días inactivo",
     COMPANION_INACTIVITY: "Dispositivo vinculado inactivo",
+    WEBHOOK_CONFIG_UPDATED: "Se actualizó la conexión con Meta",
   }[t] || t);
-  box.innerHTML = data.map(a => `<div>${esc(txt(a.tipo))} — <b>${esc(nom(a.phone_number_id))}</b> · ${esc(fDia(a.creado))} ${esc(fHora(a.creado))}
-    <button class="btn ghost" data-a="${a.id}" style="padding:2px 8px;font-size:12px">Visto</button></div>`).join("");
+  box.innerHTML = data.map(a => `<div>${esc(txt(a.tipo))} — <b>${esc(a.phone_number_id ? nomTienda(a.phone_number_id) : "sistema")}</b> · ${esc(fDia(a.creado))} ${esc(fHora(a.creado))}
+    <button data-a="${a.id}">Visto</button></div>`).join("");
   box.querySelectorAll("button[data-a]").forEach(b => b.onclick = async () => {
     await sb.from("alertas").update({ vista: true }).eq("id", b.dataset.a); cargarAlertas();
   });
@@ -250,11 +424,20 @@ function conectarVivo() {
   if (canal) sb.removeChannel(canal);
   canal = sb.channel("monitor")
     .on("postgres_changes", { event: "*", schema: "public", table: "mensajes" }, (p) => {
-      const r = p.new; if (!r || r.phone_number_id !== $("tienda").value) return;
+      const r = p.new; if (!r || !r.id) return;
+      const j = todos.findIndex(x => x.id === r.id);
+      if (j >= 0) todos[j] = r; else todos.push(r);
+      pintarTiendas(); pintarResumen(); if (vista === "ranking") pintarRanking();
+      if (r.phone_number_id !== tiendaSel) return;
       const i = mensajes.findIndex(x => x.id === r.id);
       if (i >= 0) mensajes[i] = r; else mensajes.push(r);
       pintarLista();
-      if (chatSel === r.cliente) pintarConv(true);
+      if (chatSel === r.cliente) { pintarConv(true); pintarFicha(); }
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "contactos" }, (p) => {
+      const r = p.new; if (!r || r.phone_number_id !== tiendaSel) return;
+      contactos[r.wa_id] = { ...(contactos[r.wa_id] || {}), ...r };
+      pintarLista(); if (chatSel === r.wa_id) { pintarConvHead(); pintarFicha(); }
     })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "alertas" }, () => cargarAlertas())
     .subscribe((st) => {
@@ -264,44 +447,117 @@ function conectarVivo() {
     });
 }
 
-// ===================== LISTA DE CHATS =====================
-function chats() {
+// ===================== CÁLCULOS =====================
+// Agrupa mensajes por chat: último mensaje, cuántos del cliente siguen sin respuesta, borrados
+function agrupar(lista) {
   const g = {};
-  for (const m of mensajes) {
-    const c = g[m.cliente] ||= { cliente: m.cliente, ult: null, n: 0, del: 0, ed: 0 };
+  for (const m of lista) {
+    const k = m.phone_number_id + "|" + m.cliente;
+    const c = g[k] ||= { pid: m.phone_number_id, cliente: m.cliente, ult: null, n: 0, del: 0, ed: 0, pend: 0, esperaDesde: null };
     c.n++; if (m.eliminado) c.del++; if (m.editado) c.ed++;
     if (!c.ult || new Date(m.enviado_en) >= new Date(c.ult.enviado_en)) c.ult = m;
   }
-  let arr = Object.values(g).sort((a, b) => new Date(b.ult.enviado_en) - new Date(a.ult.enviado_en));
+  for (const m of [...lista].sort((a, b) => new Date(a.enviado_en) - new Date(b.enviado_en))) {
+    const c = g[m.phone_number_id + "|" + m.cliente];
+    if (m.direccion === "entrante") { c.pend++; if (!c.esperaDesde) c.esperaDesde = m.enviado_en; }
+    else { c.pend = 0; c.esperaDesde = null; }
+  }
+  return Object.values(g);
+}
+// Tiempos de respuesta: del primer mensaje del cliente sin contestar a la siguiente respuesta de la tienda
+function tiemposRespuesta(lista) {
+  const espera = {}, out = [];
+  for (const m of [...lista].sort((a, b) => new Date(a.enviado_en) - new Date(b.enviado_en))) {
+    const k = m.phone_number_id + "|" + m.cliente;
+    if (m.direccion === "entrante") { if (!espera[k]) espera[k] = m.enviado_en; }
+    else if (espera[k]) { out.push({ pid: m.phone_number_id, ms: new Date(m.enviado_en) - new Date(espera[k]) }); espera[k] = null; }
+  }
+  return out;
+}
+const inicioDe = (p) => {
+  const hoy = new Date(new Date().toLocaleString("en-US", { timeZone: TZ })); hoy.setHours(0,0,0,0);
+  const offset = new Date().getTime() - new Date(new Date().toLocaleString("en-US", { timeZone: TZ })).getTime();
+  const base = new Date(hoy.getTime() + offset);
+  if (p === "semana") return new Date(base.getTime() - 6 * 864e5);
+  if (p === "mes") return new Date(base.getTime() - 29 * 864e5);
+  return base;
+};
+
+// ===================== RESUMEN Y TIENDAS =====================
+function pintarResumen() {
+  const hoy = inicioDe("hoy");
+  const deHoy = todos.filter(m => new Date(m.enviado_en) >= hoy);
+  $("kMsgs").textContent = deHoy.length.toLocaleString("es-MX");
+  $("kMsgsS").textContent = numeros.length + (numeros.length === 1 ? " tienda conectada" : " tiendas conectadas");
+  const pend = agrupar(todos).filter(c => c.pend > 0);
+  const tarde = pend.filter(c => Date.now() - new Date(c.esperaDesde) > TARDE_MIN * 60000).length;
+  $("kPend").textContent = pend.length;
+  $("kPendS").textContent = tarde ? `${tarde} llevan más de ${TARDE_MIN} min` : "Ninguno atrasado";
+  $("kDel").textContent = todos.filter(m => m.eliminado && m.eliminado_en && new Date(m.eliminado_en) >= hoy).length;
+  const t = tiemposRespuesta(deHoy);
+  $("kResp").textContent = t.length ? minutos(t.reduce((a, b) => a + b.ms, 0) / t.length) : "–";
+}
+
+function pintarTiendas() {
+  const pendPor = {};
+  agrupar(todos).forEach(c => { if (c.pend > 0) pendPor[c.pid] = (pendPor[c.pid] || 0) + 1; });
+  const btn = (n) => {
+    const p = pendPor[n.phone_number_id] || 0;
+    return `<button class="tbtn ${vista === "chats" && n.phone_number_id === tiendaSel ? "on" : ""}" data-t="${esc(n.phone_number_id)}">
+      <span><b>${esc(n.nombre || fTel(n.telefono))}</b><small>${esc(fTel(n.telefono))}</small></span>${p ? `<span class="cnt">${p}</span>` : ""}</button>`;
+  };
+  const html = numeros.map(btn).join("");
+  $("tiendas").innerHTML = `<div class="rotulo">TIENDAS</div>${html || `<div class="muted" style="padding:8px;font-size:13px">Sin números conectados.</div>`}
+    <div style="margin-top:auto"></div>
+    <button class="nbtn ${vista === "ranking" ? "on" : ""}" id="irRanking"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3"/></svg>Ranking de tiendas</button>`;
+  $("tiendasMovil").innerHTML = html + `<button class="tbtn ${vista === "ranking" ? "on" : ""}" data-r="1"><b>Ranking</b></button>`;
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { vista = "chats"; mostrarVista(); if (b.dataset.t !== tiendaSel) { tiendaSel = b.dataset.t; cargarTienda(); } else pintarTiendas(); });
+  document.querySelectorAll("#irRanking,[data-r]").forEach(b => b.onclick = () => { vista = "ranking"; mostrarVista(); pintarTiendas(); pintarRanking(); });
+}
+function mostrarVista() {
+  const r = vista === "ranking";
+  ["listaCaja", "conv", "ficha"].forEach(id => $(id).classList.toggle("hidden", r));
+  ver("ranking", r);
+}
+
+// ===================== LISTA DE CHATS =====================
+function chats() {
+  let arr = agrupar(mensajes).sort((a, b) => new Date(b.ult.enviado_en) - new Date(a.ult.enviado_en));
   const q = $("buscar").value.trim().toLowerCase();
   if (q) {
     const hits = new Set(mensajes.filter(m => (m.texto || "").toLowerCase().includes(q) || (m.texto_editado || "").toLowerCase().includes(q)).map(m => m.cliente));
-    arr = arr.filter(c => hits.has(c.cliente) || c.cliente.includes(q) || (contactos[c.cliente] || "").toLowerCase().includes(q));
+    arr = arr.filter(c => hits.has(c.cliente) || c.cliente.includes(q.replace(/\D/g, "") || "§") || nomCliente(c.cliente).toLowerCase().includes(q));
   }
-  if ($("soloDel").checked) arr = arr.filter(c => c.del > 0);
-  if ($("sinResp").checked) arr = arr.filter(c => c.ult.direccion === "entrante");
+  if (filtro === "pend") arr = arr.filter(c => c.pend > 0);
+  if (filtro === "borr") arr = arr.filter(c => c.del > 0);
   return arr;
 }
-function resumen(m) {
+function resumenMsg(m) {
   if (!m) return "";
-  const t = m.texto || ({ image:"📷 Foto", audio:"🎤 Nota de voz", video:"🎥 Video", document:"📄 Documento", sticker:"Sticker", location:"📍 Ubicación" }[m.tipo] || m.tipo);
+  const t = m.texto_editado || m.texto || ({ image:"📷 Foto", audio:"🎤 Nota de voz", video:"🎥 Video", document:"📄 Documento", sticker:"Sticker", location:"📍 Ubicación" }[m.tipo] || m.tipo);
   return (m.direccion === "saliente" ? "Tienda: " : "") + t;
 }
 function pintarLista() {
   const arr = chats();
-  if (!arr.length) { $("lista").innerHTML = `<div class="vacio">Sin chats${$("buscar").value || $("soloDel").checked || $("sinResp").checked ? " con ese filtro" : ""}.</div>`; return; }
+  $("nChats").textContent = arr.length + (arr.length === 1 ? " chat" : " chats");
+  if (!arr.length) { $("lista").innerHTML = `<div class="vacio">Sin chats${$("buscar").value || filtro !== "todos" ? " con ese filtro" : ""}.</div>`; return; }
   $("lista").innerHTML = arr.map(c => {
-    const nom = contactos[c.cliente] || fTel(c.cliente);
-    const ini = (contactos[c.cliente] || "#").trim().charAt(0).toUpperCase();
-    return `<div class="chat ${c.cliente === chatSel ? "on" : ""}" data-c="${esc(c.cliente)}">
-      <div class="av">${esc(ini)}</div>
-      <div class="mid">
-        <div class="top"><div class="nom">${esc(nom)}</div><div class="hr">${esc(fCorta(c.ult.enviado_en))}</div></div>
-        <div class="ult">${esc(resumen(c.ult))}</div>
-        <div>${c.del ? `<span class="tag del">${c.del} borrado${c.del>1?"s":""}</span>` : ""}${c.ed ? `<span class="tag ed">${c.ed} editado${c.ed>1?"s":""}</span>` : ""}${c.ult.direccion === "entrante" ? `<span class="tag wait">sin responder</span>` : ""}</div>
-      </div></div>`;
+    let chips = "";
+    if (c.pend > 0) {
+      const ms = Date.now() - new Date(c.esperaDesde);
+      chips += `<span class="chip ${ms > TARDE_MIN * 60000 ? "tarde" : "esp"}">Esperando ${esc(minutos(ms))}</span><span class="cnt" style="min-width:20px;height:20px;font-size:11px">${c.pend}</span>`;
+    } else chips += `<span class="chip ok">Contestado</span>`;
+    if (c.del) chips += `<span class="chip del"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 21V4h12l-2 4 2 4H4"/></svg>${c.del} borrado${c.del > 1 ? "s" : ""}</span>`;
+    if (c.ed) chips += `<span class="chip esp">${c.ed} editado${c.ed > 1 ? "s" : ""}</span>`;
+    return `<button class="chat ${c.cliente === chatSel ? "on" : ""}" data-c="${esc(c.cliente)}">
+      <span class="av" style="background:${colorDe(c.cliente)}">${esc(inicial(c.cliente))}</span>
+      <span class="mid">
+        <span class="top"><span class="nom">${esc(nomCliente(c.cliente))}</span><span class="hr">${esc(fCorta(c.ult.enviado_en))}</span></span>
+        <span class="ult">${esc(resumenMsg(c.ult))}</span>
+        <span class="chips">${chips}</span>
+      </span></button>`;
   }).join("");
-  $("lista").querySelectorAll(".chat").forEach(el => el.onclick = () => { chatSel = el.dataset.c; pintarLista(); pintarConv(); });
+  $("lista").querySelectorAll(".chat").forEach(el => el.onclick = () => { chatSel = el.dataset.c; pintarLista(); pintarConv(); pintarFicha(); });
 }
 
 // ===================== CONVERSACIÓN =====================
@@ -312,57 +568,139 @@ async function urlMedia(path) {
   return (urlCache[path] = data?.signedUrl || null);
 }
 async function htmlMedia(m) {
-  if (!m.media_path) return m.media_id ? `<div class="tipo">${esc(resumen({ ...m, texto: null }))} (archivo no descargado)</div>` : "";
+  if (!m.media_path) return m.media_id ? `<div class="tipo">${esc(resumenMsg({ ...m, texto: null, texto_editado: null, direccion: "" }))} (archivo no descargado)</div>` : "";
   const u = await urlMedia(m.media_path); if (!u) return "";
-  if (m.tipo === "image" || m.tipo === "sticker") return `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" loading="lazy"></a>`;
+  if (m.tipo === "image" || m.tipo === "sticker") return `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="Foto"></a>`;
   if (m.tipo === "audio") return `<audio controls preload="none" src="${esc(u)}"></audio>`;
   if (m.tipo === "video") return `<video controls preload="none" src="${esc(u)}"></video>`;
-  return `<a href="${esc(u)}" target="_blank">📄 Abrir documento</a>`;
+  return `<a href="${esc(u)}" target="_blank" rel="noopener">📄 Abrir documento</a>`;
+}
+function pintarConvHead() {
+  if (!chatSel) { $("convNom").textContent = "Selecciona un chat"; $("convSub").textContent = ""; $("convAv").textContent = "?"; $("convAv").style.background = "#999"; return; }
+  $("convNom").textContent = nomCliente(chatSel);
+  $("convSub").textContent = fTel(chatSel) + " · escribe a " + nomTienda(tiendaSel);
+  $("convAv").textContent = inicial(chatSel); $("convAv").style.background = colorDe(chatSel);
 }
 async function pintarConv(mantenerScroll) {
-  $("main").classList.toggle("ver-chat", !!chatSel);
-  if (!chatSel) { $("convNom").textContent = "Selecciona un chat"; $("convSub").textContent = ""; $("msgs").innerHTML = ""; return; }
-  $("convNom").textContent = contactos[chatSel] || fTel(chatSel);
-  $("convSub").textContent = fTel(chatSel);
+  $("cuerpo").classList.toggle("ver-chat", !!chatSel);
+  pintarConvHead();
   const box = $("msgs");
+  if (!chatSel) { box.innerHTML = ""; return; }
   const abajo = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const lista = mensajes.filter(m => m.cliente === chatSel).sort((a, b) => new Date(a.enviado_en) - new Date(b.enviado_en));
+  const tienda = nomTienda(tiendaSel), cliente = nomCliente(chatSel);
   let html = "", dia = "";
   for (const m of lista) {
     const d = fDia(m.enviado_en);
-    if (d !== dia) { dia = d; html += `<div class="dia"><span>${esc(d)}</span></div>`; }
-    const out = m.direccion === "saliente";
-    let cuerpo = "";
-    if (m.eliminado) cuerpo += `<div class="aviso del">🗑 ELIMINADO${m.eliminado_en ? " el " + esc(fDia(m.eliminado_en)) + " " + esc(fHora(m.eliminado_en)) : ""} — aquí se conserva</div>`;
-    if (m.editado) cuerpo += `<div class="aviso ed">✎ EDITADO — original:</div>`;
-    cuerpo += await htmlMedia(m);
-    if (m.texto) cuerpo += `<div class="${m.editado ? "orig" : ""}">${esc(m.texto).replace(/\n/g, "<br>")}</div>`;
-    if (m.editado) cuerpo += `<div>${esc(m.texto_editado || "").replace(/\n/g, "<br>")}</div>`;
-    if (!cuerpo) cuerpo = `<div class="tipo">${esc(resumen(m))}</div>`;
-    const quien = out ? (m.origen === "historial" ? "Tienda (historial)" : "Tienda") : "";
-    html += `<div class="m ${out ? "out" : ""} ${m.eliminado ? "del" : ""}">
-      ${quien ? `<div class="who">${quien}</div>` : ""}${cuerpo}
-      <div class="meta"><span>${esc(fHora(m.enviado_en))}</span>${out && m.estado ? `<span>${esc({sent:"✓",delivered:"✓✓",read:"✓✓ leído",failed:"✗ falló"}[m.estado] || m.estado)}</span>` : ""}</div>
-    </div>`;
+    if (d !== dia) { dia = d; html += `<div class="dia">${esc(d)}</div>`; }
+    const t = m.direccion === "saliente";
+    let cuerpo = await htmlMedia(m);
+    if (m.editado) {
+      if (m.texto) cuerpo += `<div class="orig">${esc(m.texto)}</div>`;
+      cuerpo += `<div style="white-space:pre-line">${esc(m.texto_editado || "")}</div>`;
+    } else if (m.texto) cuerpo += `<div style="white-space:pre-line">${esc(m.texto)}</div>`;
+    if (!cuerpo) cuerpo = `<div class="tipo">${esc(resumenMsg({ ...m, direccion: "" }))}</div>`;
+    const quien = t ? `${tienda.toUpperCase()} (tienda)${m.origen === "historial" ? " · historial" : ""}` : cliente;
+    const estado = t && m.estado ? `<span>${esc({sent:"✓",delivered:"✓✓",read:"✓✓ leído",failed:"✗ falló"}[m.estado] || m.estado)}</span>` : "";
+    const nota = m.eliminado ? `<span class="nota-del"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M4 21V4h12l-2 4 2 4H4"/></svg>Lo borró ${t ? "la tienda" : "el cliente"}${m.eliminado_en ? " el " + esc(fDia(m.eliminado_en)) + " a las " + esc(fHora(m.eliminado_en)) : ""} — aquí se conserva</span>` : "";
+    html += `<div class="fila-m ${t ? "t" : "c"}"><span class="quien">${esc(quien)}</span>
+      <div class="burb ${m.eliminado ? "borrado" : ""}">${cuerpo}<div class="meta">${m.editado ? `<b>Editado</b>` : ""}<span>${esc(fHora(m.enviado_en))}</span>${estado}</div></div>${nota}</div>`;
   }
   box.innerHTML = html || `<div class="vacio">Sin mensajes.</div>`;
   if (!mantenerScroll || abajo) box.scrollTop = box.scrollHeight;
 }
 
+// ===================== FICHA =====================
+let fichaPara = null;
+async function pintarFicha() {
+  const ok = !!chatSel;
+  ver("fichaVacia", !ok); $("fichaDatos").classList.toggle("hidden", !ok);
+  if (!ok) { fichaPara = null; return; }
+  const c = contactos[chatSel] || {};
+  const lista = mensajes.filter(m => m.cliente === chatSel);
+  if (fichaPara !== chatSel) { $("fNombre").value = c.nombre_panel || ""; $("fNotas").value = c.notas || ""; $("fOk").textContent = ""; }
+  $("fNombre").placeholder = c.nombre_tienda || c.nombre_perfil || "Ponle un nombre";
+  $("fTel").textContent = fTel(chatSel);
+  $("fPerfil").textContent = c.nombre_perfil || c.nombre || "—";
+  $("fTienda").textContent = c.nombre_tienda || "No lo han guardado";
+  $("fDesde").textContent = lista.length ? fMes(lista.reduce((a, m) => new Date(m.enviado_en) < new Date(a) ? m.enviado_en : a, lista[0].enviado_en)) : "—";
+  $("fTotal").textContent = lista.length.toLocaleString("es-MX");
+  $("fBorr").textContent = lista.filter(m => m.eliminado).length;
+  if (fichaPara !== chatSel) {
+    fichaPara = chatSel; $("fTiendas").textContent = "…";
+    const yo = chatSel;
+    const { data } = await sb.from("mensajes").select("phone_number_id").eq("cliente", yo).limit(1000);
+    if (yo !== chatSel) return;
+    const ids = [...new Set((data || []).map(x => x.phone_number_id))];
+    $("fTiendas").textContent = ids.map(nomTienda).join(", ") || nomTienda(tiendaSel);
+  }
+}
+async function guardarContacto(campos) {
+  const fila = { phone_number_id: tiendaSel, wa_id: chatSel, ...campos, actualizado: new Date().toISOString() };
+  const existe = !!contactos[chatSel];
+  const { error } = existe
+    ? await sb.from("contactos").update({ ...campos, actualizado: fila.actualizado }).eq("phone_number_id", tiendaSel).eq("wa_id", chatSel)
+    : await sb.from("contactos").insert(fila);
+  if (error) { $("fOk").style.color = "var(--red)"; $("fOk").textContent = "No se pudo guardar: " + error.message; return false; }
+  contactos[chatSel] = { ...(contactos[chatSel] || { wa_id: chatSel, phone_number_id: tiendaSel }), ...campos };
+  $("fOk").style.color = "var(--ok)"; $("fOk").textContent = "Guardado ✓";
+  return true;
+}
+$("fGuardarNom").onclick = async () => { if (!chatSel) return; if (await guardarContacto({ nombre_panel: $("fNombre").value.trim() || null })) { pintarLista(); pintarConvHead(); pintarConv(true); } };
+$("fNombre").onkeydown = (e) => { if (e.key === "Enter") $("fGuardarNom").click(); };
+$("fGuardarNotas").onclick = async () => { if (chatSel) await guardarContacto({ notas: $("fNotas").value.trim() || null }); };
+$("verFicha").onclick = () => { $("ficha").classList.add("abierta"); $("cerrarFicha").style.display = "inline-block"; };
+$("cerrarFicha").onclick = () => { $("ficha").classList.remove("abierta"); $("cerrarFicha").style.display = "none"; };
+
+// ===================== RANKING =====================
+function pintarRanking() {
+  const desde = inicioDe(periodo);
+  const enPeriodo = todos.filter(m => new Date(m.enviado_en) >= desde);
+  const grupos = agrupar(enPeriodo), tiempos = tiemposRespuesta(enPeriodo), pendAhora = agrupar(todos);
+  const filas = numeros.map(n => {
+    const pid = n.phone_number_id;
+    const t = tiempos.filter(x => x.pid === pid);
+    const prom = t.length ? t.reduce((a, b) => a + b.ms, 0) / t.length : null;
+    return {
+      nombre: n.nombre || fTel(n.telefono),
+      chats: grupos.filter(g => g.pid === pid).length,
+      prom,
+      pend: pendAhora.filter(g => g.pid === pid && g.pend > 0).length,
+      borr: enPeriodo.filter(m => m.phone_number_id === pid && m.eliminado).length,
+    };
+  }).sort((a, b) => (a.prom ?? 9e15) - (b.prom ?? 9e15));
+  $("rankBody").innerHTML = filas.map((f, i) => {
+    const min = f.prom == null ? null : f.prom / 60000;
+    const est = f.prom == null ? ["", "Sin datos"] : (min > 15 || f.borr > 2) ? ["revisar", "Revisar"] : min > 8 ? ["lento", "Lento"] : ["bien", min <= 4 ? "Muy bien" : "Bien"];
+    const rojo = (c) => c ? ' style="color:var(--red);font-weight:700"' : "";
+    return `<tr><td style="font-weight:700">${i + 1}</td><th scope="row" style="font-weight:600">${esc(f.nombre)}</th>
+      <td class="num">${f.chats}</td><td class="num"${rojo(min > 15)}>${f.prom == null ? "–" : esc(minutos(f.prom))}</td>
+      <td class="num"${rojo(f.pend > 2)}>${f.pend}</td><td class="num"${rojo(f.borr > 2)}>${f.borr}</td>
+      <td>${est[0] ? `<span class="estado ${est[0]}">${est[1]}</span>` : `<span class="muted">${est[1]}</span>`}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="muted">Sin tiendas conectadas.</td></tr>`;
+}
+$("periodos").querySelectorAll("button").forEach(b => b.onclick = () => {
+  periodo = b.dataset.p;
+  $("periodos").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  pintarRanking();
+});
+
 // ===================== CONTROLES =====================
-$("tienda").onchange = cargarTienda;
-$("buscar").oninput = pintarLista;
-$("soloDel").onchange = pintarLista;
-$("sinResp").onchange = pintarLista;
-$("volver").onclick = () => { chatSel = null; pintarLista(); pintarConv(); };
+$("buscar").oninput = () => { if (vista !== "chats") { vista = "chats"; mostrarVista(); pintarTiendas(); } pintarLista(); };
+$("filtros").querySelectorAll("button").forEach(b => b.onclick = () => {
+  filtro = b.dataset.f;
+  $("filtros").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+  pintarLista();
+});
+$("volver").onclick = () => { chatSel = null; pintarLista(); pintarConv(); pintarFicha(); };
 $("renombrar").onclick = async () => {
-  const pid = $("tienda").value; if (!pid) return;
+  const pid = tiendaSel; if (!pid) return;
   const n = numeros.find(x => x.phone_number_id === pid);
   const nuevo = prompt("Nombre de esta tienda (ej. BODEGUITA 1):", n?.nombre || "");
   if (nuevo == null) return;
   const { error } = await sb.from("numeros").update({ nombre: nuevo.trim().toUpperCase() }).eq("phone_number_id", pid);
   if (error) { alert("No se pudo: " + error.message); return; }
-  await cargarNumeros(); $("tienda").value = pid;
+  await cargarNumeros(); tiendaSel = pid; $("tiendaNom").textContent = nomTienda(pid); pintarTiendas(); pintarConv(true);
 };
 
 iniciar();
